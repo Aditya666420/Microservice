@@ -1,0 +1,62 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "MenuApplication",
+            "request": "launch",
+            "mainClass": "com.example.menu.MenuApplication",
+            "projectName": ""
+        },
+        {
+            "type": "java",
+            "name": "OrderServiceApplication",
+            "request": "launch",
+            "mainClass": "com.example.order.OrderServiceApplication",
+            "projectName": "Order-service"
+        },
+        {
+            "type": "java",
+            "name": "TableServiceApplication",
+            "request": "launch",
+            "mainClass": "com.example.table.TableServiceApplication",
+            "projectName": "table-service"
+        },
+        {
+            "type": "java",
+            "name": "MenuServiceApplication",
+            "request": "launch",
+            "mainClass": "com.example.menu.MenuServiceApplication",
+            "projectName": "Menu-service"
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-ApiGatewayApplication<ApiGateway>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.example.ApiGateway.ApiGatewayApplication",
+            "projectName": "ApiGateway",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-MenuApplication<menu>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.example.menu.MenuApplication",
+            "projectName": "menu",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-EurekaApplication<eureka-server>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.example.eureka.EurekaApplication",
+            "projectName": "eureka-server",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
