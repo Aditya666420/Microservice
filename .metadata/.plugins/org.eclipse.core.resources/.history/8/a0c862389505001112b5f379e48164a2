@@ -1,0 +1,36 @@
+package com.example.demo.jwt;
+
+package com.gateway.util;
+
+import io.jsonwebtoken.*;
+import org.springframework.stereotype.Component;
+
+@Component
+public class JwtUtil {
+
+    private String secret = "mysecretkey";
+
+    public Claims getClaims(String token) {
+        return Jwts.parser()
+                .setSigningKey(secret)
+                .parseClaimsJws(token)
+                .getBody();
+    }
+
+    public String extractUsername(String token) {
+        return getClaims(token).getSubject();
+    }
+
+    public String extractRole(String token) {
+        return getClaims(token).get("role", String.class);
+    }
+
+    public boolean isTokenValid(String token) {
+        try {
+            getClaims(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

@@ -1,0 +1,83 @@
+package com.example.demo.jwt;
+
+
+
+
+
+
+
+
+
+
+@Component
+public class AuthValidationFilter implements GlobalFilter, Ordered {
+
+    private final WebClient webClient;
+    private final JwtUtil jwtUtil;
+
+    @Autowired
+    public AuthValidationFilter(JwtUtil jwtUtil, @Autowired WebClient.Builder webClientBuilder) {
+        this.jwtUtil = jwtUtil;
+        this.webClient = webClientBuilder.build(); // @LoadBalanced if using Eureka
+    }
+
+    @Override
+    public Mono<Void> filter(org.springframework.web.server.ServerWebExchange exchange, org.springframework.cloud.gateway.filter.GatewayFilterChain chain) {
+
+        ServerHttpRequest request = exchange.getRequest();
+        String path = request.getURI().getPath();
+
+        // Allow login/register without JWT
+        if (path.contains("/auth/login") || path.contains("/auth/register")) {
+            return chain.filter(exchange);
+        }
+
+        // Extract Authorization header
+        String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or invalid Authorization header"));
+        }
+
+        String token = authHeader.substring(7);
+
+        // Validate JWT first
+        if (!jwtUtil.isTokenValid(token)) {
+            return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid JWT token"));
+        }
+
+        // Extract claims from JWT
+        String username = jwtUtil.extractUsername(token);
+        String role = jwtUtil.extractRole(token);
+        Long userId = jwtUtil.extractUserId(token);
+
+        // Reactive call to User Service to verify user exists
+        return webClient.get()
+                .uri("http://USER-SERVICE/auth/validate/{id}", userId) // use public validation endpoint
+                .header(HttpHeaders.AUTHORIZATION, authHeader) // pass full token
+                .retrieve()
+                .bodyToMono(UserEntity.class)
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found")))
+                .flatMap(user -> {
+                    // Check JWT claims match actual user info
+                    if (!user.getUsername().equals(username) || !user.getRole().equalsIgnoreCase(role)) {
+                        return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "JWT claims do not match actual user"));
+                    }
+
+                    // Add headers for downstream services
+                    ServerHttpRequest modifiedRequest = exchange.getRequest()
+                            .mutate()
+                            .header("username", username)
+                            .header("role", role)
+                            .header("userId", String.valueOf(userId))
+                            .build();
+
+                    return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                })
+                .onErrorResume(e -> Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage())));
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE; // run first
+    }
+}

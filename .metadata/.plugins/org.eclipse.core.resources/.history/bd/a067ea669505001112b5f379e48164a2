@@ -1,0 +1,81 @@
+package com.example.demo.jwt;
+
+package com.gateway.filter;
+
+import com.gateway.util.JwtUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AuthenticationFilter
+        extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
+
+    @Autowired
+    JwtUtil jwtUtil;
+
+    public AuthenticationFilter() {
+        super(Config.class);
+    }
+
+    @Override
+    public GatewayFilter apply(Config config) {
+
+        return (exchange, chain) -> {
+
+            ServerHttpRequest request = exchange.getRequest();
+
+            String path = request.getURI().getPath();
+
+            // Allow these without token
+            if (path.contains("/auth/login") ||
+                path.contains("/auth/register")) {
+
+                return chain.filter(exchange);
+            }
+
+            if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+                throw new RuntimeException("Missing Authorization Header");
+            }
+
+            String authHeader =
+                    request.getHeaders()
+                           .get(HttpHeaders.AUTHORIZATION)
+                           .get(0);
+
+            if (authHeader != null &&
+                authHeader.startsWith("Bearer ")) {
+
+                String token = authHeader.substring(7);
+
+                if (!jwtUtil.isTokenValid(token)) {
+                    throw new RuntimeException("Invalid Token");
+                }
+
+                // Add user info to headers
+                String username = jwtUtil.extractUsername(token);
+                String role = jwtUtil.extractRole(token);
+
+                ServerHttpRequest modifiedRequest =
+                        exchange.getRequest().mutate()
+                                .header("username", username)
+                                .header("role", role)
+                                .build();
+
+                return chain.filter(exchange.mutate()
+                        .request(modifiedRequest)
+                        .build());
+            }
+
+            throw new RuntimeException("Invalid Authorization Header");
+        };
+    }
+
+    public static class Config {
+
+    }
+}
+

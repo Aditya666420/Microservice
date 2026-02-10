@@ -1,0 +1,9 @@
+package com.example.demo.dto;
+
+import java.util.List;
+
+public class OrderRequest {
+	
+	List<Long> itemIds;
+
+}

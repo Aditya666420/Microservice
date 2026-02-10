@@ -1,0 +1,52 @@
+package com.example.demo.controller;
+
+package com.example.orderservice.controller;
+
+import com.example.demo.dto.OrderRequest;
+import com.example.demo.entity.OrderEntity;
+import com.example.demo.service.OrderService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/orders")
+public class OrderController {
+
+    @Autowired
+    private OrderService orderService;
+
+    /**
+     * Place an order
+     * Client sends list of menu item IDs: [1,2,3]
+     * userId is extracted from API Gateway header
+     */
+    @PostMapping
+    public ResponseEntity<OrderEntity> placeOrder(@RequestBody OrderRequest request,
+                                                  @RequestHeader("userId") Long userId) {
+        OrderEntity order = orderService.placeOrder(userId, request.getMenuItemIds());
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
+    }
+
+    /**
+     * Get all orders for the authenticated user
+     */
+    @GetMapping
+    public ResponseEntity<List<OrderEntity>> getOrders(@RequestHeader("userId") Long userId) {
+        List<OrderEntity> orders = orderService.getOrdersForUser(userId);
+        return ResponseEntity.ok(orders);
+    }
+
+    /**
+     * Calculate total bill for the authenticated user
+     */
+    @GetMapping("/bill")
+    public ResponseEntity<String> getBill(@RequestHeader("userId") Long userId) {
+        String billSummary = orderService.calculateBill(userId);
+        return ResponseEntity.ok(billSummary);
+    }
+}
+

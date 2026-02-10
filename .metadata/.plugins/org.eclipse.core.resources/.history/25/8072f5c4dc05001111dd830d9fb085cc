@@ -1,0 +1,7 @@
+package com.example.demo.config;
+
+@Bean
+public WebClient.Builder webClientBuilder() {
+    return WebClient.builder();
+}
+

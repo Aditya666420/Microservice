@@ -1,0 +1,79 @@
+package com.example.demo.jwt;
+
+
+
+
+
+import io.jsonwebtoken.Claims;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+
+@Component
+public class AuthenticationFilter extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
+
+    private final JwtUtil jwtUtil;
+
+    @Autowired
+    public AuthenticationFilter(JwtUtil jwtUtil) {
+        super(Config.class);
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Override
+    public GatewayFilter apply(Config config) {
+
+        return (exchange, chain) -> {
+            ServerHttpRequest request = exchange.getRequest();
+            String path = request.getURI().getPath();
+
+            // Allow login/register without token
+            if (path.contains("/auth/login") || path.contains("/auth/register")) {
+                return chain.filter(exchange);
+            }
+
+            // Check Authorization header
+            if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+                return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing Authorization Header"));
+            }
+
+            String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Authorization Header"));
+            }
+
+            String token = authHeader.substring(7);
+
+            // Validate JWT
+            if (!jwtUtil.isTokenValid(token)) {
+                return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Token"));
+            }
+
+            // Extract username and role
+            String username = jwtUtil.extractUsername(token);
+            String role = jwtUtil.extractRole(token);
+            String id = jwtUtil.extractUserId(token);
+
+            // Add headers to downstream service
+            ServerHttpRequest modifiedRequest = exchange.getRequest()
+                    .mutate()
+                    .header("username", username)
+                    .header("role", role)
+                    .header("userId",id)
+                    .build();
+
+            return chain.filter(exchange.mutate().request(modifiedRequest).build());
+        };
+    }
+
+    public static class Config {
+        // can add custom config if needed
+    }
+}

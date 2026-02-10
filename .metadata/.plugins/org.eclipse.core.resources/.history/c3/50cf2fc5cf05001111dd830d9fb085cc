@@ -1,0 +1,12 @@
+package com.example.demo.request;
+
+public class MenuUpdate {
+	
+	 private String name;
+
+	 private double price;
+	 
+	 
+	
+
+}
